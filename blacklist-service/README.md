@@ -64,6 +64,8 @@ Verificación de estado para el PaaS. No requiere token.
 | `JWT_SECRET_KEY` | Sí | Secreto para firmar los tokens. Usar al menos 32 caracteres aleatorios. |
 | `DATABASE_URL` | No | URL de PostgreSQL. Por defecto `postgresql+psycopg2://blacklist:blacklist@localhost:5432/blacklist`. |
 | `TRUST_PROXY_HEADERS` | No | `true` solo si la app está detrás de un proxy de confianza que añade `X-Forwarded-For`. Por defecto `false`. |
+| `NEW_RELIC_LICENSE_KEY` | Para monitorear | Llave de licencia de New Relic. Nunca va en el repo (en AWS se lee de Secrets Manager). Sin ella la app funciona, pero no envía datos. |
+| `NEW_RELIC_APP_NAME` | No | Nombre de la aplicación en New Relic. Por defecto `Blacklist Service`, definido en `newrelic.ini`. |
 
 ## Ejecución local
 
@@ -106,3 +108,35 @@ curl -X POST localhost:5000/blacklists \
 ```
 
 Las pruebas usan SQLite en memoria, así que no necesitan PostgreSQL.
+
+## Monitoreo con New Relic
+
+El servicio usa el agente de New Relic para Python (`newrelic` en `requirements.txt`), configurado en `newrelic.ini`.
+La imagen arranca gunicorn a través del agente: `newrelic-admin run-program gunicorn ...` (ver `Dockerfile`).
+
+Para que los datos lleguen a New Relic solo hace falta definir la llave de licencia como variable de entorno:
+
+```bash
+export NEW_RELIC_LICENSE_KEY="<llave de licencia>"
+export NEW_RELIC_APP_NAME="Blacklist Service (desarrollo)"   # opcional, para distinguir ambientes
+```
+
+Con Docker, probando contra un PostgreSQL local (el agente muestra la actividad de la base de datos):
+
+```bash
+docker network create blacklist-net
+docker run -d --name blacklist-pg --network blacklist-net \
+  -e POSTGRES_USER=blacklist -e POSTGRES_PASSWORD=blacklist -e POSTGRES_DB=blacklist \
+  postgres:16-alpine
+
+docker build -t blacklist-service blacklist-service
+docker run --rm --name blacklist --network blacklist-net -p 8000:8000 \
+  -e JWT_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" \
+  -e DATABASE_URL=postgresql+psycopg2://blacklist:blacklist@blacklist-pg:5432/blacklist \
+  -e NEW_RELIC_LICENSE_KEY \
+  -e NEW_RELIC_APP_NAME="Blacklist Service (desarrollo)" \
+  blacklist-service
+```
+
+La aplicación aparece en New Relic, en *APM & Services*, unos minutos después de recibir las primeras peticiones.
+En AWS Fargate la llave se pasa como secreto de la task definition (`deploy/taskdef.json`), igual que `RDS_PASSWORD` y `JWT_SECRET_KEY`.
