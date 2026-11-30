@@ -18,11 +18,13 @@
         { "name": "RDS_PORT", "value": "5432" },
         { "name": "RDS_DB_NAME", "value": "blacklist" },
         { "name": "RDS_USERNAME", "value": "blacklist_admin" },
-        { "name": "TRUST_PROXY_HEADERS", "value": "true" }
+        { "name": "TRUST_PROXY_HEADERS", "value": "true" },
+        { "name": "NEW_RELIC_APP_NAME", "value": "Blacklist Service (nube)" }
       ],
       "secrets": [
         { "name": "RDS_PASSWORD", "valueFrom": "arn:aws:secretsmanager:us-east-1:753916465067:secret:secret-3X2vjT:RDS_PASSWORD::" },
-        { "name": "JWT_SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:us-east-1:753916465067:secret:secret-3X2vjT:JWT_SECRET_KEY::" }
+        { "name": "JWT_SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:us-east-1:753916465067:secret:secret-3X2vjT:JWT_SECRET_KEY::" },
+        { "name": "NEW_RELIC_LICENSE_KEY", "valueFrom": "arn:aws:secretsmanager:us-east-1:753916465067:secret:secret-3X2vjT:NEW_RELIC_LICENSE_KEY::" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",
